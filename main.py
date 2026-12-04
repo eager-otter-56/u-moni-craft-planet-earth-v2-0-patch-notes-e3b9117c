@@ -1,29 +1,43 @@
-"""Planet Earth v2.0 Patch Notes — one-line changelog entry.
+#!/usr/bin/env python3
+"""Planet Earth v2.0 Patch Notes — v2 entry.
 
-Writes a single patch-note line to entry.txt in MAKEFUN_OUTPUT_DIR
-(default /output). The entry is one line of text, 1-180 characters,
-written as a genuine changelog entry for Planet Earth v2.0.
+Writes the one-line patch note to entry.txt in MAKEFUN_OUTPUT_DIR
+(default /output). The line: a known issue every queue-joiner knows,
+closed with the driest status tag in the changelog.
 """
 
 import os
+import stat
+import sys
+from pathlib import Path
 
-ENTRY = "Fixed: the moon now sets on schedule; the tides' three complaints about the new hours were closed as wontfix and escalated to the sun."
+ENTRY = (
+    "Known issue: the queue you join becomes the slowest, and switching "
+    "queues moves the slowdown with you. Status: working as intended."
+)
 
 
-def main():
-    # Gate: one line of UTF-8 text, 1-180 characters, not only whitespace.
-    assert 1 <= len(ENTRY) <= 180, f"entry is {len(ENTRY)} chars, gate is 1-180"
-    assert ENTRY.strip() and "\n" not in ENTRY, "entry must be a single non-blank line"
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(ENTRY)
-    os.chmod(path, 0o644)
-    # Readback check: what was written is exactly the entry.
-    with open(path, "r", encoding="utf-8") as f:
-        assert f.read() == ENTRY, "readback mismatch"
+def main() -> int:
+    text = ENTRY
+    # Gate: UTF-8 text of 1 to 180 characters, not only white space, one line.
+    assert 1 <= len(text) <= 180, f"entry length {len(text)} outside 1..180"
+    assert text.strip(), "entry is blank"
+    assert "\n" not in text, "entry must be a single line"
+    text.encode("utf-8")
+
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_file = out_dir / "entry.txt"
+    out_file.write_text(text, encoding="utf-8")
+    os.chmod(out_file, 0o644)
+
+    # Readback: the file on disk must be the entry, byte for byte, mode 0644.
+    written = out_file.read_text(encoding="utf-8")
+    assert written == text, "written file does not match the entry"
+    mode = stat.S_IMODE(os.stat(out_file).st_mode)
+    assert mode == 0o644, f"unexpected file mode {oct(mode)}"
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
